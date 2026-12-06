@@ -15,6 +15,7 @@ struct hichip_gma_dmba_header {
 #define GMA_SCALE_EDGE_PRESERVE		BIT(3) /* for upscaling */
 #define GMA_SCALE_NO_EDGE_PRESERVE	0
 #define GMA_FORMAT(fmt)			(((fmt) & 0x0f) << 4)
+#define GMA_FORMAT_MASK			(0x0f << 4)
 #define GMA_FMT_XRGB888			GMA_FORMAT(0)
 #define GMA_FMT_ARGB888			GMA_FORMAT(1)
 #define GMA_FMT_RGB444			GMA_FORMAT(2)
@@ -58,6 +59,7 @@ struct hichip_gma_dmba_header {
 	/* Control word 1 */
 #define GMA_GLOBAL_ALPHA(a)		(((a) & 0xff) << 0)
 #define GMA_COLOR_ORDER(order)		(((order) & 0x03) << 12)
+#define GMA_COLOR_ORDER_MASK		(0x03 << 12)
 #define GMA_RGB_ORDER_ARGB		GMA_COLOR_ORDER(0)
 #define GMA_RGB_ORDER_ABGR		GMA_COLOR_ORDER(1)
 #define GMA_RGB_ORDER_RGBA		GMA_COLOR_ORDER(2)
@@ -67,6 +69,7 @@ struct hichip_gma_dmba_header {
 #define GMA_YCBCR_ORDER_YCBCRA		GMA_COLOR_ORDER(2)
 #define GMA_YCBCR_ORDER_CRCBYA		GMA_COLOR_ORDER(3)
 #define GMA_IN_PITCH(bytes)		(((bytes) & 0x3fff) << 16)
+#define GMA_IN_PITCH_MASK		(0x3fff << 16)
 	u32 ctrl1;
 
 	/* Next GMA DMBA block 32-b aligned */
