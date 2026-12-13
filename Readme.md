@@ -39,12 +39,12 @@ The goal of this project is to provide a clean, upstream-oriented Linux port for
 | MMC / SD | Partial | No high-speed modes yet |
 | USB | Partial | No DMA, no OTG, no Host mode |
 | I2C |  |  |
-| I2S | TODO |  |
+| I2S | WiP |  |
 | Display Controller / DE | Partial | Only part of DE features implemented: no scaling, no overlay |
 | MIPI-DSI host & PHY | Done | sort of Synopsys DW MIPI DSI host with InnoSilicon PHY |
 | HDMI |  |  |
 | Multimedia IPs |  | H264,JPEG decoders etc. |
-| GE/2D accellerator | TODO| Might improve framebuffer rotation, worth trying |
+| GE/2D accellerator | Done | Driver done, redesigned API is [here](https://github.com/SiarheiVolkau/libhge).  |
 | Power management | TODO |  |
 
 ## Current SF3000 support
@@ -57,7 +57,7 @@ The goal of this project is to provide a clean, upstream-oriented Linux port for
 | Joysticks | Done | Wired in parallel to corresponding buttons |
 | Display | Done | MIPI-DSI display GC9503V based, right-top rotated - needs software tricks for rotating framebuffer |
 | Backlight | Done | PWM backlight driver. minimally tested. Need to pick proper PWM points for linearity. |
-| Audio | TODO | External DAC, amplifier, integrated mono speaker, headphone jack |
+| Audio | WiP | External DAC, amplifier, integrated mono speaker, headphone jack |
 | TF card slot | Done |  |
 ---
 
