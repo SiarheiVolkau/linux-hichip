@@ -133,6 +133,13 @@
 	assigned-clock-rates = <148500000>;
 };
 
+&ge {
+	status = "okay";
+
+	assigned-clocks = <&clk HC16XX_CLK_GE>;
+	assigned-clock-rates = <238000000>;
+};
+
 &dsi_phy {
 	status = "okay";
 };
