@@ -150,6 +150,19 @@
 		};
 	};
 
+	ge: graphics-engine@18806000 {
+		compatible = "hichip,hc16xx-hcge";
+		reg = <0x18806000 0x2000>;
+
+		interrupts = <4>;
+		interrupt-parent = <&intc>;
+
+		clocks = <&clk HC16XX_CLK_GE>;
+		resets = <&reset HC16XX_GE_RESET>;
+
+		status = "disabled";
+	};
+
 	mipi_dsi: dsi@1884a000 {
 		compatible = "hichip,hc16xx-mipi-dsi", "snps,dw-mipi-dsi";
 		reg = <0x1884a000 0x100>;
