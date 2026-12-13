@@ -11,3 +11,14 @@ config DRM_HICHIP_DE
 	  SOC Display Engine (aka DE).
 
 	  If M is selected this module will be called hichip-de.
+
+config DRM_HICHIP_GE
+	tristate "HiChip Graphics Engine"
+	depends on DRM && OF
+	depends on (COMPILE_TEST || MACH_HICHIP)
+	select DRM_GEM_DMA_HELPER
+	help
+	  Chose this option if you have an HiChip HC15xx or HC16xx
+	  SOC Graphics Engine (aka GE) renderer.
+
+	  If M is selected this module will be called hichip-ge.
