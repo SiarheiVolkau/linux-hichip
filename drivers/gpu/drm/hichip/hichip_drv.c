@@ -6,6 +6,7 @@
 #include <linux/of.h>
 #include <linux/platform_device.h>
 #include <linux/reset.h>
+#include <linux/slab.h>
 
 #include <drm/clients/drm_client_setup.h>
 #include <drm/drm_atomic_helper.h>
@@ -24,18 +25,33 @@
 #include "hichip_crtc.h"
 
 static const struct drm_mode_config_funcs hichip_mode_config_funcs = {
-	.fb_create = drm_gem_fb_create,
+	.fb_create = drm_gem_fb_create_with_dirty,
 	.atomic_check = drm_atomic_helper_check,
 	.atomic_commit = drm_atomic_helper_commit,
 };
 
 DEFINE_DRM_GEM_FOPS(hichip_drm_fops);
 
+static struct drm_gem_object *
+hichip_gem_create_object(struct drm_device *drm, size_t size)
+{
+	struct drm_gem_dma_object *dma_obj;
+
+	dma_obj = kzalloc(sizeof(*dma_obj), GFP_KERNEL);
+	if (!dma_obj)
+		return ERR_PTR(-ENOMEM);
+
+	dma_obj->map_noncoherent = true;
+
+	return &dma_obj->base;
+}
+
 static const struct drm_driver hichip_drm_driver = {
 	.driver_features = DRIVER_MODESET | DRIVER_GEM | DRIVER_ATOMIC,
 
 	.fops = &hichip_drm_fops,
 
+	.gem_create_object = hichip_gem_create_object,
 	DRM_GEM_DMA_DRIVER_OPS,
 	DRM_FBDEV_DMA_DRIVER_OPS,
 

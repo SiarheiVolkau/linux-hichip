@@ -275,14 +275,18 @@ static void hichip_gma_atomic_update(struct drm_plane *plane,
 				     struct drm_atomic_commit *state)
 {
 	struct hichip_gma *gma = container_of(plane, struct hichip_gma, plane);
+	struct drm_plane_state *old_state;
 	struct drm_plane_state *new_state;
 
+	old_state = drm_atomic_get_old_plane_state(state, plane);
 	new_state = drm_atomic_get_new_plane_state(state, plane);
 
 	if (!new_state->crtc || !new_state->fb) {
 		gma_disable(gma);
 		return;
 	}
+
+	drm_fb_dma_sync_non_coherent(plane->dev, old_state, new_state);
 
 	if (gma_program(gma, new_state)) {
 		dev_err(gma->hdev->dev, "GMA%u: configuration failed\n",
@@ -335,8 +339,6 @@ static int hichip_gma_alloc_dmba(struct hichip_gma *gma)
 	if (!gma->dmba)
 		return -ENOMEM;
 
-	BUG_ON(!IS_ALIGNED(gma->dmba_dma, 32));
-
 	/* Clear the entire DMBA block */
 	memset(gma->dmba, 0, sizeof(*gma->dmba));
 
@@ -381,6 +383,7 @@ int hichip_gma_init(struct hichip_drm *hdev)
 		return ret;
 	}
 
+	drm_plane_enable_fb_damage_clips(&gma->plane);
 	drm_plane_helper_add(&gma->plane, &hichip_gma_helper_funcs);
 
 	return 0;
