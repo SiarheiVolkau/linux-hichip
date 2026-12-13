@@ -37,8 +37,9 @@
 #define HC16XX_CLK_USB1_SEL (HC16XX_CLK_NR_CLKS + 14)
 #define HC16XX_CLK_DE_SEL   (HC16XX_CLK_NR_CLKS + 15)
 #define HC16XX_CLK_DE_PCLK  (HC16XX_CLK_NR_CLKS + 16)
+#define HC16XX_CLK_GE_SEL   (HC16XX_CLK_NR_CLKS + 17)
 
-#define HC16XX_CLKS_NUM     (HC16XX_CLK_NR_CLKS + 17)
+#define HC16XX_CLKS_NUM     (HC16XX_CLK_NR_CLKS + 18)
 
 struct hc16xx_clk {
 	void __iomem *base;
@@ -373,6 +374,14 @@ static const struct hc16xx_clksel_rate hc16xx_de_pclk_rates[] = {
 	{},
 };
 
+static const struct hc16xx_clksel_rate hc16xx_ge_rates[] = {
+	{  198000000, 0 },
+	{  148500000, 1 },
+	{  225000000, 2 },
+	{  238000000, 3 },
+	{},
+};
+
 static int __init
 hc16xx_sel_clk_register(struct hc16xx_clk *priv,
 			const struct hc16xx_clk_selector_data* data)
@@ -472,7 +481,7 @@ static const struct hc16xx_gate_desc hc16xx_gates[] = {
 	{ HC16XX_CLK_VE,              "ve",             "dummy-bus", HC16XX_CLK_GATE1,  1 },
 	{ HC16XX_CLK_DE,              "de",             "de-select", HC16XX_CLK_GATE1,  2 },
 	{ HC16XX_CLK_TVENC_SD,        "tvenc-sd",       "dummy-bus", HC16XX_CLK_GATE1,  3 },
-	{ HC16XX_CLK_GE,              "ge",             "dummy-bus", HC16XX_CLK_GATE1,  4 },
+	{ HC16XX_CLK_GE,              "ge",             "ge-select", HC16XX_CLK_GATE1,  4 },
 	{ HC16XX_CLK_TVENC_HD,        "tvenc-hd",       "dummy-bus", HC16XX_CLK_GATE1,  5 },
 	{ HC16XX_CLK_VIN,             "vin",            "dummy-bus", HC16XX_CLK_GATE1,  6 },
 	{ HC16XX_CLK_DE_HDMI,         "de-hdmi",        "de-pclk",   HC16XX_CLK_GATE1,  7 },
@@ -540,6 +549,14 @@ static const struct hc16xx_clk_selector_data hc16xx_selectors[] = {
 		.has_pll_mux = true,
 		.pll_mux = 7,
 		.pll_source_rate = 12000000UL,
+	},
+	{
+		.id = HC16XX_CLK_GE_SEL,
+		.name = "ge-select",
+		.reg_offset = HC16XX_CLK_REG_07C,
+		.field_width = 2,
+		.field_offset = 18,
+		.rates = hc16xx_ge_rates,
 	},
 };
 
