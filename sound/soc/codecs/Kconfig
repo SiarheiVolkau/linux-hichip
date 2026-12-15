@@ -251,6 +251,7 @@ config SND_SOC_ALL_CODECS
 	imply SND_SOC_SGTL5000
 	imply SND_SOC_SI476X
 	imply SND_SOC_SIMPLE_AMPLIFIER
+	imply SND_SOC_SIMPLE_DAC
 	imply SND_SOC_SIMPLE_MUX
 	imply SND_SOC_SMA1303
 	imply SND_SOC_SMA1307
@@ -2062,6 +2063,10 @@ config SND_SOC_SIGMADSP_REGMAP
 
 config SND_SOC_SIMPLE_AMPLIFIER
 	tristate "Simple Audio Amplifier"
+
+config SND_SOC_SIMPLE_DAC
+	tristate "Simple Audio DAC"
+	depends on OF
 
 config SND_SOC_SIMPLE_MUX
 	tristate "Simple Audio Mux"
