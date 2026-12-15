@@ -1,0 +1,12 @@
+menu "HiChip"
+
+config SND_SOC_HC16XX_I2S
+	tristate "HiChip HC16xx I2S playback"
+	depends on OF && COMMON_CLK && RESET_CONTROLLER && SND_SOC
+	depends on MACH_HICHIP || COMPILE_TEST
+	select SND_PCM
+	help
+	  ASoC CPU DAI and PCM driver for the HiChip HC16xx SND0 I2S-out
+	  playback engine. Supports stereo S16_LE at 44.1 and 48 kHz.
+
+endmenu
