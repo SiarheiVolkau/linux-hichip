@@ -224,6 +224,25 @@
 		status = "disabled";
 	};
 
+	snd0: snd@1880a000 {
+		compatible = "hichip,hc16xx-i2s";
+		reg = <0x1880a000 0x100>;
+		#sound-dai-cells = <0>;
+
+		clocks = <&clk HC16XX_CLK_AUDIO>,
+			 <&clk HC16XX_CLK_SPO>,
+			 <&clk HC16XX_CLK_DDP_SPO>,
+			 <&clk HC16XX_CLK_AUDIO_PLL>,
+			 <&clk HC16XX_CLK_AUDOUT_MCLK_P0>,
+			 <&clk HC16XX_CLK_AUDOUT_BCLK_P2>;
+		clock-names = "audio", "spo", "ddp-spo",
+			      "audio-pll", "mclk", "bclk";
+
+		resets = <&reset HC16XX_SND0_RESET>;
+
+		status = "disabled";
+	};
+
 	uart0: serial@18818300 {
 		compatible = "ns16550a";
 		reg = <0x18818300 0x100>;
