@@ -393,7 +393,7 @@ static const struct hc16xx_function_desc hc16xx_functions[] = {
 		.pins = (struct hc16xx_mux_data[]) {
 			{       2,  2 }, /* L02 I2S_MCLK  */
 			{       3,  2 }, /* L03 I2S_LRCLK */
-			{       4,  2 }, /* L03 I2S_BCLK  */
+			{       4,  2 }, /* L04 I2S_BCLK  */
 			{ 32 +  4,  3 }, /* B04 I2S_MCLK  */
 			{ 32 +  5,  3 }, /* B05 I2S_LRCLK */
 			{ 32 +  6,  3 }, /* B06 I2S_BCLK  */
