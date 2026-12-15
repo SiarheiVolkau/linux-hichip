@@ -13,6 +13,7 @@
 #define HC16XX_CLK_MCPU_PLL           1
 #define HC16XX_CLK_SCPU_PLL           2
 #define HC16XX_CLK_DRAM_PLL           3
+#define HC16XX_CLK_AUDIO_PLL          4
 
 /*
  * Complex clocks
@@ -20,6 +21,8 @@
 #define HC16XX_CLK_MCPU               10
 #define HC16XX_CLK_SCPU               11
 #define HC16XX_CLK_SDMMC_CARD         12
+#define HC16XX_CLK_AUDOUT_MCLK        13
+#define HC16XX_CLK_AUDOUT_BCLK        14
 
 /*
  * Gate clocks
@@ -71,8 +74,8 @@
 #define HC16XX_CLK_SPI                67
 #define HC16XX_CLK_DVI                68
 #define HC16XX_CLK_VOU_HD_EXT         69
-#define HC16XX_CLK_SP0                70
-#define HC16XX_CLK_DDP_SP0            71
+#define HC16XX_CLK_SPO                70
+#define HC16XX_CLK_DDP_SPO            71
 #define HC16XX_CLK_TSDMA              72
 #define HC16XX_CLK_JENC               73
 #define HC16XX_CLK_USB0               74
@@ -82,6 +85,32 @@
 #define HC16XX_CLK_BOOTROM            78
 #define HC16XX_CLK_TVDEC              79
 
-#define HC16XX_CLK_NR_CLKS            80
+#define HC16XX_CLK_DE4K_HDMI          80
+#define HC16XX_CLK_DE4K_EXTO          81
+#define HC16XX_CLK_DE4K               82
+#define HC16XX_CLK_DE4K_DVI           83
+#define HC16XX_CLK_DE4K_VIN           84
+#define HC16XX_CLK_DE4K_VOU_HD        85
+#define HC16XX_CLK_LVDS_CH1           86
+#define HC16XX_CLK_LVDS               87
+#define HC16XX_CLK_VID_HDMI           88
+#define HC16XX_CLK_VID_CVBS           89
+#define HC16XX_CLK_HDMIRX             90
+#define HC16XX_CLK_HDMIRX_IAUD        91
+#define HC16XX_CLK_RGB                92
+#define HC16XX_CLK_PQ                 93
+#define HC16XX_CLK_AUDIN_BCLK_P1      94
+#define HC16XX_CLK_SPDIF_IN_P1        95
+#define HC16XX_CLK_AUDOUT_MCLK_P0     96
+#define HC16XX_CLK_SPDIF_OUT_P0       97
+#define HC16XX_CLK_AUDOUT_BCLK_P0     98
+#define HC16XX_CLK_AUDOUT_BCLK_P1     99
+#define HC16XX_CLK_AUDOUT_BCLK_P2    100
+#define HC16XX_CLK_HDMI_SPDIF_P0     101
+#define HC16XX_CLK_HDMI_SPDIF_P1     102
+#define HC16XX_CLK_HDMI_F128_LR      103
+#define HC16XX_CLK_PCMO_BCLK         104
+
+#define HC16XX_CLK_NR_CLKS           105
 
 #endif

@@ -14,10 +14,20 @@
 
 #define HC16XX_CLK_GATE0   0x00
 #define HC16XX_CLK_GATE1   0x04
+#define HC16XX_CLK_GATE2   0x2c
+
 #define HC16XX_CLK_REG_070 0x10
 #define HC16XX_CLK_REG_074 0x14
 #define HC16XX_CLK_REG_078 0x18
 #define HC16XX_CLK_REG_07C 0x1c
+
+#define HC16XX_CLK_REG_148 0xe8
+#define HC16XX_CLK_REG_14C 0xec
+#define HC16XX_CLK_REG_154 0xf4
+
+#define HC16XX_CLK_REG_470 0x410
+#define HC16XX_CLK_REG_474 0x414
+#define HC16XX_CLK_REG_478 0x418
 
 /* internal clocks */
 #define HC16XX_CLK_F1M843 (HC16XX_CLK_NR_CLKS +  0)
@@ -62,6 +72,154 @@ struct hc16xx_fixed_factor {
 	const char *parent;
 	unsigned int mult;
 	unsigned int div;
+};
+
+#define HC16XX_APLL_PRESET_44K1 (270950400UL)
+#define HC16XX_APLL_PRESET_48K (294912000UL)
+#define HC16XX_APLL_PRESET_5K5  (HC16XX_APLL_PRESET_44K1 / 2)
+#define HC16XX_APLL_PRESET_8K  (HC16XX_APLL_PRESET_48K / 2)
+
+struct clk_hc16xx_apll {
+	struct clk_hw		hw;
+	struct hc16xx_clk	*controller;
+	u32                     active_preset;
+};
+
+#define to_clk_hc16xx_apll(_hw) \
+	container_of(_hw, struct clk_hc16xx_apll, hw)
+
+static unsigned long hc16xx_apll_recalc_rate(struct clk_hw *hw,
+					     unsigned long parent_rate)
+{
+	struct clk_hc16xx_apll *clk = to_clk_hc16xx_apll(hw);
+	unsigned long flags, ret;
+	u32 ctl;
+
+	(void)parent_rate;
+
+	return clk->active_preset;
+}
+
+static int hc16xx_apll_determine_rate(struct clk_hw *hw,
+				      struct clk_rate_request *req)
+{
+	unsigned long diff44, diff48, diff5, diff8;
+	const unsigned long tolerance = 1000000;
+
+	diff44 = abs_diff(req->rate, HC16XX_APLL_PRESET_44K1);
+	diff48 = abs_diff(req->rate, HC16XX_APLL_PRESET_48K);
+	diff5  = abs_diff(req->rate, HC16XX_APLL_PRESET_5K5);
+	diff8  = abs_diff(req->rate, HC16XX_APLL_PRESET_8K);
+
+	if (diff44 > tolerance && diff48 > tolerance
+	    && diff5 > tolerance && diff8 > tolerance)
+		return -EINVAL;
+
+	if (diff44 <= tolerance)
+		req->rate = HC16XX_APLL_PRESET_44K1;
+	else if (diff48 <= tolerance)
+		req->rate = HC16XX_APLL_PRESET_48K;
+	else if (diff5 <= tolerance)
+		req->rate = HC16XX_APLL_PRESET_5K5;
+	else
+		req->rate = HC16XX_APLL_PRESET_8K;
+
+	return 0;
+}
+
+static int hc16xx_apll_set_rate(struct clk_hw *hw,
+				unsigned long rate,
+				unsigned long parent_rate)
+{
+	struct clk_hc16xx_apll *clk = to_clk_hc16xx_apll(hw);
+	unsigned long flags;
+	u32 ctl, frac, div;
+	u32 postdiv1, postdiv2;
+
+	(void)parent_rate;
+	if (rate != HC16XX_APLL_PRESET_44K1 && rate != HC16XX_APLL_PRESET_48K
+	    && rate != HC16XX_APLL_PRESET_5K5 && rate != HC16XX_APLL_PRESET_8K)
+		return -EINVAL;
+
+	postdiv1 = (rate == HC16XX_APLL_PRESET_5K5 ||
+		    rate == HC16XX_APLL_PRESET_8K) ? 2U : 1U;
+	postdiv2 = 2U;
+
+	spin_lock_irqsave(&clk->controller->lock, flags);
+
+	if (clk->active_preset == rate)
+		goto skip_cfg;
+
+	ctl  = readl(clk->controller->base + HC16XX_CLK_REG_470);
+	frac = readl(clk->controller->base + HC16XX_CLK_REG_474);
+	div  = readl(clk->controller->base + HC16XX_CLK_REG_478);
+	if (rate == HC16XX_APLL_PRESET_44K1 || rate == HC16XX_APLL_PRESET_5K5) {
+		frac &= 0xff000000;
+		frac |= 0x001b6000;
+		div = (7 << 0) | (316 << 16);
+	} else {
+		frac &= 0xff000000;
+		frac |= 0x00106000;
+		div = (7 << 0) | (344 << 16);
+	}
+	ctl &= ~BIT(3); /* dsmpd_core */
+	ctl &= 0xff00ffff;
+	ctl |= postdiv1 << 16;
+	ctl |= postdiv2 << 20;
+
+	writel(frac, clk->controller->base + HC16XX_CLK_REG_474);
+	writel(div,  clk->controller->base + HC16XX_CLK_REG_478);
+	writel(ctl,  clk->controller->base + HC16XX_CLK_REG_470);
+
+	clk->active_preset = rate;
+
+skip_cfg:
+	spin_unlock_irqrestore(&clk->controller->lock, flags);
+
+	return 0;
+}
+
+static int hc16xx_apll_enable(struct clk_hw *hw)
+{
+	struct clk_hc16xx_apll *clk = to_clk_hc16xx_apll(hw);
+	unsigned long flags;
+	int err = -EINVAL;
+	u32 ctl;
+
+	spin_lock_irqsave(&clk->controller->lock, flags);
+
+	if (clk->active_preset) {
+		ctl = readl(clk->controller->base + HC16XX_CLK_REG_470);
+		ctl &= ~BIT(5);
+		writel(ctl, clk->controller->base + HC16XX_CLK_REG_470);
+		err = 0;
+	}
+
+	spin_unlock_irqrestore(&clk->controller->lock, flags);
+	return err;
+}
+
+static void hc16xx_apll_disable(struct clk_hw *hw)
+{
+	struct clk_hc16xx_apll *clk = to_clk_hc16xx_apll(hw);
+	unsigned long flags;
+	u32 ctl;
+
+	spin_lock_irqsave(&clk->controller->lock, flags);
+
+	ctl  = readl(clk->controller->base + HC16XX_CLK_REG_470);
+	ctl |= BIT(5);
+	writel(ctl, clk->controller->base + HC16XX_CLK_REG_470);
+
+	spin_unlock_irqrestore(&clk->controller->lock, flags);
+}
+
+static const struct clk_ops hc16xx_audiopll_ops = {
+	.recalc_rate    = hc16xx_apll_recalc_rate,
+	.determine_rate = hc16xx_apll_determine_rate,
+	.set_rate       = hc16xx_apll_set_rate,
+	.enable         = hc16xx_apll_enable,
+	.disable        = hc16xx_apll_disable,
 };
 
 struct hc16xx_clksel_rate {
@@ -123,7 +281,7 @@ static int hc16xx_pll_reg_for_rate(struct clk_hc16xx_selector *clk,
 	u32 best_diff = rate;
 	const u32 postdiv = 1;
 
-	/* FIXME Hardware limitations don't known,
+	/* FIXME Hardware limitations aren't known,
 	 * iterating over all divs */
 	for (div = 1; div <= 256; div++) {
 		u64 tmp = (u64)rate * div * postdiv
@@ -383,6 +541,36 @@ static const struct hc16xx_clksel_rate hc16xx_ge_rates[] = {
 };
 
 static int __init
+hc16xx_apll_clk_register(struct hc16xx_clk *priv)
+{
+	struct clk_hc16xx_apll *clk;
+	struct clk_init_data init = { 0 };
+	int ret;
+
+	clk = kzalloc(sizeof(*clk), GFP_KERNEL);
+	if (!clk)
+		return -ENOMEM;
+
+	init.name = "audio-pll";
+	init.ops = &hc16xx_audiopll_ops;
+	init.flags = 0;
+	init.num_parents = 0;
+	init.parent_names = NULL;
+
+	clk->hw.init = &init;
+	clk->controller = priv;
+
+	ret = clk_hw_register(NULL, &clk->hw);
+	if (ret) {
+		kfree(clk);
+		return ret;
+	}
+
+	priv->hw_data->hws[HC16XX_CLK_AUDIO_PLL] = &clk->hw;
+	return 0;
+}
+
+static int __init
 hc16xx_sel_clk_register(struct hc16xx_clk *priv,
 			const struct hc16xx_clk_selector_data* data)
 {
@@ -495,8 +683,8 @@ static const struct hc16xx_gate_desc hc16xx_gates[] = {
 	{ HC16XX_CLK_SPI,             "spi",            "dummy-bus", HC16XX_CLK_GATE1, 16 },
 	{ HC16XX_CLK_DVI,             "dvi",            "dummy-bus", HC16XX_CLK_GATE1, 17 },
 	{ HC16XX_CLK_VOU_HD_EXT,      "vou-hd-ext",     "dummy-bus", HC16XX_CLK_GATE1, 18 },
-	{ HC16XX_CLK_SP0,             "sp0",            "dummy-bus", HC16XX_CLK_GATE1, 20 },
-	{ HC16XX_CLK_DDP_SP0,         "ddp-sp0",        "dummy-bus", HC16XX_CLK_GATE1, 21 },
+	{ HC16XX_CLK_SPO,             "sp0",            "dummy-bus", HC16XX_CLK_GATE1, 20 },
+	{ HC16XX_CLK_DDP_SPO,         "ddp-sp0",        "dummy-bus", HC16XX_CLK_GATE1, 21 },
 	{ HC16XX_CLK_TSDMA,           "tsdma",          "dummy-bus", HC16XX_CLK_GATE1, 22 },
 	{ HC16XX_CLK_JENC,            "jenc",           "dummy-bus", HC16XX_CLK_GATE1, 23 },
 	{ HC16XX_CLK_USB0,            "usb0",           "usb0-sel",  HC16XX_CLK_GATE1, 24 },
@@ -505,6 +693,32 @@ static const struct hc16xx_gate_desc hc16xx_gates[] = {
 	{ HC16XX_CLK_MIPI,            "mipi",           "dummy-bus", HC16XX_CLK_GATE1, 28 },
 	{ HC16XX_CLK_BOOTROM,         "bootrom",        "dummy-bus", HC16XX_CLK_GATE1, 29 },
 	{ HC16XX_CLK_TVDEC,           "tvdec",          "dummy-bus", HC16XX_CLK_GATE1, 30 },
+
+	{ HC16XX_CLK_DE4K_HDMI,       "de4k-hdmi",      "dummy-bus", HC16XX_CLK_GATE2,  0 },
+	{ HC16XX_CLK_DE4K_EXTO,       "de4k-exto",      "dummy-bus", HC16XX_CLK_GATE2,  1 },
+	{ HC16XX_CLK_DE4K,            "de4k",           "dummy-bus", HC16XX_CLK_GATE2,  2 }, /* TODO de4k-select */
+	{ HC16XX_CLK_DE4K_DVI,        "de4k-dvi",       "dummy-bus", HC16XX_CLK_GATE2,  3 },
+	{ HC16XX_CLK_DE4K_VIN,        "de4k-vin",       "dummy-bus", HC16XX_CLK_GATE2,  4 },
+	{ HC16XX_CLK_DE4K_VOU_HD,     "de4k-vou-hd",    "dummy-bus", HC16XX_CLK_GATE2,  5 },
+	{ HC16XX_CLK_LVDS_CH1,        "lvds-ch1",       "dummy-bus", HC16XX_CLK_GATE2,  7 },
+	{ HC16XX_CLK_LVDS,            "lvds",           "dummy-bus", HC16XX_CLK_GATE2,  8 },
+	{ HC16XX_CLK_VID_HDMI,        "vid-hdmi",       "dummy-bus", HC16XX_CLK_GATE2,  9 },
+	{ HC16XX_CLK_VID_CVBS,        "vid-cvbs",       "dummy-bus", HC16XX_CLK_GATE2, 10 },
+	{ HC16XX_CLK_HDMIRX,          "hdmi-rx",        "dummy-bus", HC16XX_CLK_GATE2, 11 },
+	{ HC16XX_CLK_HDMIRX_IAUD,     "hdmi-rx-iaud",   "dummy-bus", HC16XX_CLK_GATE2, 12 },
+	{ HC16XX_CLK_RGB,             "rgb",            "dummy-bus", HC16XX_CLK_GATE2, 13 },
+	{ HC16XX_CLK_PQ,              "pq",             "dummy-bus", HC16XX_CLK_GATE2, 14 },
+	{ HC16XX_CLK_AUDIN_BCLK_P1,   "bclk-in-p1",     "dummy-bus", HC16XX_CLK_GATE2, 16 },
+	{ HC16XX_CLK_SPDIF_IN_P1,     "spdif-in-p1",    "dummy-bus", HC16XX_CLK_GATE2, 17 },
+	{ HC16XX_CLK_AUDOUT_MCLK_P0,  "mclk-out-p1",    "mclk",      HC16XX_CLK_GATE2, 18 },
+	{ HC16XX_CLK_SPDIF_OUT_P0,    "spdif-out-p0",   "dummy-bus", HC16XX_CLK_GATE2, 19 },
+	{ HC16XX_CLK_AUDOUT_BCLK_P0,  "bclk-out-p0",    "bclk",      HC16XX_CLK_GATE2, 20 },   /* SND0 doesn't consume data */
+	{ HC16XX_CLK_AUDOUT_BCLK_P1,  "bclk-out-p1",    "bclk",      HC16XX_CLK_GATE2, 21 },
+	{ HC16XX_CLK_AUDOUT_BCLK_P2,  "bclk-out-p2",    "bclk-out-p0", HC16XX_CLK_GATE2, 22 }, /* BCLK pin is still */
+	{ HC16XX_CLK_HDMI_SPDIF_P0,   "hdmi-sp-p0",     "dummy-bus", HC16XX_CLK_GATE2, 23 },
+	{ HC16XX_CLK_HDMI_SPDIF_P1,   "hdmi-sp-p1",     "dummy-bus", HC16XX_CLK_GATE2, 24 },
+	{ HC16XX_CLK_HDMI_F128_LR,    "hdmi-f128-lr",   "dummy-bus", HC16XX_CLK_GATE2, 25 },
+	{ HC16XX_CLK_PCMO_BCLK,       "bclk-out-pcm",   "bclk",      HC16XX_CLK_GATE2, 26 },
 };
 
 static const struct hc16xx_clk_selector_data hc16xx_selectors[] = {
@@ -607,6 +821,36 @@ static int __init hc16xx_register_usb_clks(struct hc16xx_clk *priv)
 	return 0;
 }
 
+static int __init hc16xx_register_audio_clks(struct hc16xx_clk *priv)
+{
+	struct clk_hw *hw;
+	int ret;
+
+	ret = hc16xx_apll_clk_register(priv);
+	if (ret)
+		return ret;
+
+	hw = clk_hw_register_divider(NULL,
+				     "mclk", "audio-pll", 0,
+				     priv->base + HC16XX_CLK_REG_148,
+				     23, 9, CLK_DIVIDER_ONE_BASED, &priv->lock);
+	if (IS_ERR(hw))
+		return PTR_ERR(hw);
+
+	priv->hw_data->hws[HC16XX_CLK_AUDOUT_MCLK] = hw;
+
+	hw = clk_hw_register_divider(NULL,
+				     "bclk", "audio-pll", 0,
+				     priv->base + HC16XX_CLK_REG_148,
+				     0, 10, CLK_DIVIDER_ONE_BASED, &priv->lock);
+	if (IS_ERR(hw))
+		return PTR_ERR(hw);
+
+	priv->hw_data->hws[HC16XX_CLK_AUDOUT_BCLK] = hw;
+
+	return 0;
+}
+
 static void __init hc16xx_clk_init(struct device_node *np)
 {
 	struct hc16xx_clk *priv;
@@ -677,6 +921,10 @@ static void __init hc16xx_clk_init(struct device_node *np)
 	ret = hc16xx_register_usb_clks(priv);
 	if (ret)
 		panic("failed to register usb clocks %d\n", ret);
+
+	ret = hc16xx_register_audio_clks(priv);
+	if (ret)
+		panic("failed to register audio clocks %d\n", ret);
 
 	ret = of_clk_add_hw_provider(np, of_clk_hw_onecell_get, priv->hw_data);
 	if (ret)

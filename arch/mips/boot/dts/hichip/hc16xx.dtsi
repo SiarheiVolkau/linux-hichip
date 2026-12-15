@@ -50,7 +50,13 @@
 	clk: clock-controller@18800060 {
 		compatible = "hichip,hc16xx-clk";
 		reg = <0x18800060 0x20>,
-			<0x18800380 0x80>;
+			<0x1880008c 0x04>,
+			<0x1880009c 0x04>,
+			<0x18800148 0x10>,
+			<0x18800380 0x80>,
+			<0x18800470 0x0c>;
+		reg-names = "main", "gate3", "scpu",
+			"audio", "pll", "apll";
 
 		clocks = <&hosc>;
 		clock-names = "hosc";
