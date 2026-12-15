@@ -124,6 +124,54 @@
 		brightness-levels = <0 10 20 30 40 50 60 70 80 90 100>;
 		default-brightness-level = <7>;
 	};
+
+	amp: audio-amplifier {
+		compatible = "simple-audio-amplifier";
+		enable-gpios = <&gpio 19 GPIO_ACTIVE_LOW>;
+		sound-name-prefix = "Speaker Amp";
+	};
+
+	codec: simple-dac {
+		compatible = "linux,simple-dac";
+		#sound-dai-cells = <0>;
+
+		channels-min = <2>;
+		channels-max = <2>;
+		rate-min = <5512>;
+		rate-max = <192000>;
+		formats = "S16_LE";
+	};
+
+	sound {
+		compatible = "simple-audio-card";
+		simple-audio-card,name = "sf3k";
+		simple-audio-card,format = "left_j";
+
+		simple-audio-card,widgets =
+			"Headphone", "Headphones",
+			"Speaker", "Speaker";
+		simple-audio-card,routing =
+			"Speaker Amp INL", "Playback",
+			"Speaker Amp INR", "Playback",
+			"Speaker", "Speaker Amp OUTL",
+			"Speaker", "Speaker Amp OUTR";
+		simple-audio-card,pin-switches = "Speaker";
+
+		simple-audio-card,bitclock-master = <&sound_cpu>;
+		simple-audio-card,frame-master = <&sound_cpu>;
+
+		simple-audio-card,hp-det-gpios = <&gpio 15 GPIO_ACTIVE_LOW>;
+
+		simple-audio-card,aux-devs = <&amp>;
+
+		sound_cpu: simple-audio-card,cpu {
+			sound-dai = <&snd0>;
+		};
+
+		simple-audio-card,codec {
+			sound-dai = <&codec>;
+		};
+	};
 };
 
 &de {
@@ -198,11 +246,28 @@
 		drive-strength = <1>;
 	};
 
+	i2s_pins: pins-i2s {
+		function = "i2s-clk";
+		pins = "l03", "l04"; /* lrclk, bclk */
+	};
+
+	i2so_pins: pins-i2so {
+		function = "i2s-data";
+		pins = "l05";
+	};
+
 	sdmmc_pins: pins-sdmmc {
 		function = "sdmmc";
 		pins = "t00", "t01", "t02", "t03", "t04", "t05";
 		drive-strength = <16>;
 	};
+};
+
+&snd0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2s_pins>, <&i2so_pins>;
+
+	status = "okay";
 };
 
 &uart0 {
