@@ -144,6 +144,22 @@ static int hc16xx_gpio_direction_output(struct gpio_chip *gc,
 	return 0;
 }
 
+static int hc16xx_gpio_get_direction(struct gpio_chip *gc,
+				     unsigned int offset)
+{
+	struct hc16xx_gpio *gpio = gpiochip_get_data(gc);
+	void __iomem *reg;
+	u32 val;
+	u32 mask;
+
+	reg = hc16xx_gpio_reg(gpio, offset, HC16XX_GPIO_DIR);
+	mask = hc16xx_gpio_mask(offset);
+
+	val = readl(reg);
+
+	return (val & mask) ? 0 : 1;
+}
+
 static void hc16xx_gpio_irq_ack(struct irq_data *d)
 {
 	struct hc16xx_gpio *gpio = irq_data_get_irq_chip_data(d);
@@ -397,6 +413,7 @@ static int hc16xx_gpio_probe(struct platform_device *pdev)
 
 	gpio->gc.direction_input = hc16xx_gpio_direction_input;
 	gpio->gc.direction_output = hc16xx_gpio_direction_output;
+	gpio->gc.get_direction = hc16xx_gpio_get_direction;
 
 	gpio->gc.get = hc16xx_gpio_get;
 	gpio->gc.set = hc16xx_gpio_set;
