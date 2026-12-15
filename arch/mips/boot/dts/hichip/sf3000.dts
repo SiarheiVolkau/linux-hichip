@@ -38,13 +38,13 @@
 			linux,code = <KEY_PAGEDOWN>;
 			gpios = <&gpio 11 GPIO_ACTIVE_LOW>;
 		};
-#if 0
+
 		key-voldn {
 			label = "Volume- button";
 			linux,code = <KEY_VOLUMEDOWN>;
 			gpios = <&gpio 12 GPIO_ACTIVE_LOW>;
 		};
-#endif
+
 		key-volup {
 			label = "Volume+ button";
 			linux,code = <KEY_VOLUMEUP>;
@@ -237,13 +237,11 @@
 	uart0_pins: pins-uart0 {
 		function = "uart0";
 		pins = "l12";
-		drive-strength = <2>;
 	};
 
 	backlight_pins: pins-bl {
 		function = "pwm0";
 		pins = "l00";
-		drive-strength = <1>;
 	};
 
 	i2s_pins: pins-i2s {
@@ -271,8 +269,6 @@
 };
 
 &uart0 {
-	pinctrl-0 = <&uart0_pins>;
-	pinctrl-names = "default";
 
 	status = "okay";
 };
