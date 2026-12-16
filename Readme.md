@@ -28,18 +28,18 @@ The goal of this project is to provide a clean, upstream-oriented Linux port for
 | Clock framework | Partial | Partially implemented will be extended by developing next drivers |
 | Timers | Done | |
 | RTC |  |  |
-| Watchdog |  |  |
+| Watchdog | TODO |  |
 | GPIO | Done |  |
 | Pin controller | Done |  |
 | DMA |  |  |
-| SFSPI |  |  |
+| SFSPI | TODO |  |
 | SPI master |  |  |
-| ADC |  |  |
+| ADC | TODO |  |
 | PWM/Backlight | Done |  |
 | MMC / SD | Partial | No high-speed modes yet |
 | USB | Partial | No DMA, no OTG, no Host mode |
 | I2C |  |  |
-| I2S | WiP |  |
+| I2S | Partial | Basically works, although there's a lot of things to improve |
 | Display Controller / DE | Partial | Only part of DE features implemented: no scaling, no overlay |
 | MIPI-DSI host & PHY | Done | sort of Synopsys DW MIPI DSI host with InnoSilicon PHY |
 | HDMI |  |  |
@@ -57,8 +57,9 @@ The goal of this project is to provide a clean, upstream-oriented Linux port for
 | Joysticks | Done | Wired in parallel to corresponding buttons |
 | Display | Done | MIPI-DSI display GC9503V based, right-top rotated - needs software tricks for rotating framebuffer |
 | Backlight | Done | PWM backlight driver. minimally tested. Need to pick proper PWM points for linearity. |
-| Audio | WiP | External DAC, amplifier, integrated mono speaker, headphone jack |
+| Audio | Done | External DAC, amplifier, integrated mono speaker, headphone jack |
 | TF card slot | Done |  |
+| CPUfreq | TODO |  |
 ---
 
 ## Development goals
