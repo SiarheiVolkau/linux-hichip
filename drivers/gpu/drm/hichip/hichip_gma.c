@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
-/*
- * This initial implementation supports integer source coordinates
- * and 1:1 scanout only.
- */
-
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/dma-mapping.h>
@@ -115,7 +110,9 @@ static int gma_program(struct hichip_gma *gma, struct drm_plane_state *state)
 {
 	struct drm_framebuffer *fb = state->fb;
 	struct hichip_gma_dmba_header *hdr = &gma->dmba->header;
-	u32 src_w, src_h, dst_w, dst_h;
+	struct drm_rect *src = &state->src;
+	struct drm_rect *dst = &state->dst;
+	u32 src_w, src_h, dst_w, dst_h, src_x, src_y;
 	u32 ctrl0 = GMA_LAST_BLOCK |
 		    GMA_GLOBAL_ALPHA_DISABLE |
 		    GMA_CLUT_MODE_DMA |
@@ -127,10 +124,12 @@ static int gma_program(struct hichip_gma *gma, struct drm_plane_state *state)
 	if (!fb)
 		return -EINVAL;
 
-	src_w = state->src_w >> 16;
-	src_h = state->src_h >> 16;
-	dst_w = state->crtc_w;
-	dst_h = state->crtc_h;
+	src_x = src->x1 >> 16;
+	src_y = src->y1 >> 16;
+	src_w = drm_rect_width(src) >> 16;
+	src_h = drm_rect_height(src) >> 16;
+	dst_w = drm_rect_width(dst);
+	dst_h = drm_rect_height(dst);
 
 	switch (fb->format->format) {
 	case DRM_FORMAT_XRGB8888:
@@ -147,11 +146,11 @@ static int gma_program(struct hichip_gma *gma, struct drm_plane_state *state)
 
 	hdr->ctrl0 = ctrl0 | format;
 	hdr->clut_base = 0;
-	hdr->output_pos_h = GMA_OUT_POS_START_X(state->crtc_x)
-			  | GMA_OUT_POS_END_X(state->crtc_x + dst_w - 1);
+	hdr->output_pos_h = GMA_OUT_POS_START_X(dst->x1)
+			  | GMA_OUT_POS_END_X(dst->x2 - 1);
 
-	hdr->output_pos_v = GMA_OUT_POS_START_Y(state->crtc_y)
-			  | GMA_OUT_POS_END_Y(state->crtc_y + dst_h - 1);
+	hdr->output_pos_v = GMA_OUT_POS_START_Y(dst->y1)
+			  | GMA_OUT_POS_END_Y(dst->y2 - 1);
 
 	hdr->input_size = GMA_IN_WIDTH(src_w)
 			| GMA_IN_HEIGHT(src_h);
@@ -162,11 +161,11 @@ static int gma_program(struct hichip_gma *gma, struct drm_plane_state *state)
 
 	hdr->next_block_base = 0;
 	hdr->fb_base = drm_fb_dma_get_gem_addr(fb, state, 0);
+	hdr->fb_base += src_y * fb->pitches[0]
+		     +  src_x * fb->format->cpp[0];
 
-	hdr->scale_ctrl0 = GMA_SCALE_MODE_FILTER
-			 | GMA_FILTER_SELECT_TAP_2;
-	hdr->scale_ctrl1 = GMA_SCALE_RATIO_H(0x1000)
-			 | GMA_SCALE_RATIO_V(0x1000);
+	/* testing NN before complex filters */
+	hichip_gma_setup_scale(gma->dmba, src_w, src_h, dst_w, dst_h, true);
 
 	gma_hold(gma);
 	val = gma_read(gma, GMA_LINEBUF);
@@ -198,7 +197,9 @@ static int hichip_gma_atomic_check(struct drm_plane *plane,
 	struct drm_plane_state *plane_state;
 	struct drm_crtc_state *crtc_state;
 	struct drm_framebuffer *fb;
-	int x, y, w, h;
+	struct drm_rect *src;
+	struct drm_rect *dst;
+	int sw, sh, dw, dh;
 	int ret;
 
 	plane_state = drm_atomic_get_new_plane_state(state, plane);
@@ -215,16 +216,26 @@ static int hichip_gma_atomic_check(struct drm_plane *plane,
 		return PTR_ERR(crtc_state);
 
 	/*
-	 * No scaling.
-	 * Output and input sizes must match.
+	 * Scaling min: 1/8x, max: 8x is enough.
+	 * HW supports wider range but limited filtering
+	 * reduces that range.
 	 * Positioning enabled even for primary plane.
 	 */
 	ret = drm_atomic_helper_check_plane_state(
 		plane_state, crtc_state,
-		DRM_PLANE_NO_SCALING, DRM_PLANE_NO_SCALING,
+		(1 << 16) / 8, (1 << 16) * 8,
 		true, true);
 	if (ret)
 		return ret;
+
+	if (!plane_state->visible)
+		return 0;
+
+	src = &plane_state->src;
+	dst = &plane_state->dst;
+
+	if (dst->x1 < 0 || dst->y1 < 0)
+		return -EINVAL;
 
 	if ((plane_state->src_x | plane_state->src_y |
 	     plane_state->src_w | plane_state->src_h) & 0xffff)
@@ -234,23 +245,22 @@ static int hichip_gma_atomic_check(struct drm_plane *plane,
 	    !plane_state->crtc_w || !plane_state->crtc_h)
 		return -EINVAL;
 
-	if (plane_state->crtc_x < 0 || plane_state->crtc_y < 0)
+	if (dst->x1 > 0xfff || dst->y1 > 0xfff)
 		return -EINVAL;
 
-	w = plane_state->src_w >> 16;
-	h = plane_state->src_h >> 16;
-	if (w > 0xfff || h > 0xfff)
+	if (dst->x2 - 1 > 0x1fff || dst->y2 - 1 > 0xfff)
 		return -EINVAL;
 
-	x = plane_state->crtc_x;
-	y = plane_state->crtc_y;
-	if (x > 0xfff || y > 0xfff)
-		return -EINVAL;
+	sw = drm_rect_width(src) >> 16;
+	sh = drm_rect_height(src) >> 16;
+	dw = drm_rect_width(dst);
+	dh = drm_rect_height(dst);
 
-	w = plane_state->crtc_w;
-	h = plane_state->crtc_h;
-	if (x + w - 1 > 0x1fff || y + h - 1 > 0xfff)
+	if (sw > 0xfff || sh > 0xfff)
 		return -EINVAL;
+	ret = hichip_gma_check_scale(sw, sh, dw, dh);
+	if (ret)
+		return ret;
 
 	/* GMA supports single-plane framebuffers only. */
 	if (fb->format->num_planes != 1)
@@ -281,7 +291,7 @@ static void hichip_gma_atomic_update(struct drm_plane *plane,
 	old_state = drm_atomic_get_old_plane_state(state, plane);
 	new_state = drm_atomic_get_new_plane_state(state, plane);
 
-	if (!new_state->crtc || !new_state->fb) {
+	if (!new_state->crtc || !new_state->fb || !new_state->visible) {
 		gma_disable(gma);
 		return;
 	}

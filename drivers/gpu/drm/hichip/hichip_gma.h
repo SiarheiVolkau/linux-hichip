@@ -14,6 +14,7 @@ struct hichip_gma_dmba_header {
 #define GMA_SCALE_DISABLE		0
 #define GMA_SCALE_EDGE_PRESERVE		BIT(3) /* for upscaling */
 #define GMA_SCALE_NO_EDGE_PRESERVE	0
+#define GMA_SCALE_FIELDS_MASK		(BIT(2) | BIT(3))
 #define GMA_FORMAT(fmt)			(((fmt) & 0x0f) << 4)
 #define GMA_FORMAT_MASK			(0x0f << 4)
 #define GMA_FMT_XRGB888			GMA_FORMAT(0)
@@ -111,5 +112,9 @@ struct hichip_gma {
 
 int hichip_gma_init(struct hichip_drm *hdev);
 void hichip_gma_fini(struct hichip_drm *hdev);
+
+int hichip_gma_check_scale(int sx, int sy, int dx, int dy);
+void hichip_gma_setup_scale(struct hichip_gma_dmba_block *dmba,
+			    int sx, int sy, int dx, int dy, bool nn);
 
 #endif /* __HICHIP_GMA_H__ */
