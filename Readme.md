@@ -5,7 +5,7 @@ This repository contains a work-in-progress port of the Linux kernel for **HiChi
 
 The goal of this project is to provide a clean, upstream-oriented Linux port for HC16XX-based devices without relying on vendor SDKs or proprietary kernel trees.
 
-> **Status:** Early development. The kernel boots on real hardware and basic platform bring-up is in progress.
+> **Status:** In development. The kernel boots on real hardware and basic platform bring-up is in progress. However, still needs custom bootloader to boot.
 
 ---
 
@@ -13,7 +13,8 @@ The goal of this project is to provide a clean, upstream-oriented Linux port for
 
 | Device | SoC | Status | Notes |
 |--------|-----|--------|-------|
-| Data Frog SF3000 | HiChip HC16XX | Early bring-up | Kernel boots to userspace initialization, serial console operational, no storage support yet |
+| Data Frog SF3000 | HiChip E3100 v2 | Functional | No power management features |
+| R36S clone | HiChip E3100 v2 | External | https://github.com/nzeuslab/nzeus-deck |
 
 
 ## Current HC16xx support
@@ -40,7 +41,7 @@ The goal of this project is to provide a clean, upstream-oriented Linux port for
 | USB | Partial | No DMA, no OTG, no Host mode |
 | I2C |  |  |
 | I2S | Partial | Basically works, although there's a lot of things to improve |
-| Display Controller / DE | Partial | Only part of DE features implemented: no scaling, no overlay |
+| Display Controller / DE | Partial | DE features implemented partly but enough for ODbeta |
 | MIPI-DSI host & PHY | Done | sort of Synopsys DW MIPI DSI host with InnoSilicon PHY |
 | HDMI |  |  |
 | Multimedia IPs |  | H264,JPEG decoders etc. |
@@ -55,7 +56,7 @@ The goal of this project is to provide a clean, upstream-oriented Linux port for
 | RGB LED | N/A | Can't be controlled in software |
 | D-Pad, Buttons | Done | Obscure serializer in use for 12 keys, 4 keys are GPIO |
 | Joysticks | Done | Wired in parallel to corresponding buttons |
-| Display | Done | MIPI-DSI display GC9503V based, right-top rotated - needs software tricks for rotating framebuffer |
+| Display | Done | MIPI-DSI display GC9503V based |
 | Backlight | Done | PWM backlight driver. minimally tested. Need to pick proper PWM points for linearity. |
 | Audio | Done | External DAC, amplifier, integrated mono speaker, headphone jack |
 | TF card slot | Done |  |
